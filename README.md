@@ -7,6 +7,16 @@ ApprovalIQ is an Intelligent Enterprise Co-pilot for expense claim approvals bui
 
 ---
 
+## 🛠️ Tech Stack
+
+- **AI Core**: Google Gemini 1.5 Flash (vision document extraction & reasoning trail generation)
+- **Backend**: FastAPI (ASGI Python API), Pydantic (data validation)
+- **Frontend**: React, Tailwind CSS, SVG Interactive gauges & Built-in HTML5 Web Recorder
+- **Deployment**: Google Cloud Run (Docker-based containerized hosting)
+- **DevOps/Local**: Python wrapper orchestration (`run.py`)
+
+---
+
 ## ⚡ Quick Start (Local Run)
 
 Start the entire application (FastAPI backend + React frontend + auto-browser open) with a single command:
