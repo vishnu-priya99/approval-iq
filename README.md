@@ -1,5 +1,8 @@
 # ApprovalIQ — Intelligent Enterprise Expense Co-pilot
 
+🚀 **Live Deployed Application**: **[https://approval-iq-256278083968.us-central1.run.app](https://approval-iq-256278083968.us-central1.run.app)**  
+☁️ **Hosted on**: Google Cloud Run
+
 ApprovalIQ is an Intelligent Enterprise Co-pilot for expense claim approvals built for a hackathon demo. It verifies invoices against a mock GST registry, validates employee eligibility, computes a trust score, and routes high-scoring claims to auto-approval while placing lower-scoring claims in a human review gate.
 
 ---
