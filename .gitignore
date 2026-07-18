@@ -1,0 +1,14 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local environments & credentials
+.env
+.venv/
+venv/
+ENV/
+
+# Temp uploads (keep folder structure but ignore uploaded files)
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep

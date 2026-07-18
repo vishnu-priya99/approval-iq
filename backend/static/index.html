@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApprovalIQ — Intelligent Enterprise Expense Co-pilot</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#0b0f19', // Premium deep dark bg
+                        },
+                        panel: {
+                            800: '#1e293b',
+                            900: '#111827',
+                            950: '#171e2e' // Glass card fill
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+        }
+        .font-outfit {
+            font-family: 'Outfit', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .shadow-glow {
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+        .shadow-rec-glow {
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+        }
+    </style>
+</head>
+<body class="text-slate-200 antialiased min-h-screen flex flex-col bg-brand-950">
+
+    <div id="root"></div>
+
+    <!-- React Application Code -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Inline SVGs for all Icons
+        const Icons = {
+            ShieldCheck: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            ),
+            Upload: () => (
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+            ),
+            Loader: ({ className = "w-5 h-5 animate-spin" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            ),
+            CheckCircle: ({ className = "w-5 h-5 text-emerald-400" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            ),
+            XCircle: ({ className = "w-5 h-5 text-rose-500" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            ),
+            Warning: ({ className = "w-5 h-5 text-amber-400" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            ),
+            Database: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                </svg>
+            ),
+            Users: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            ),
+            History: ({ className = "w-5 h-5" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            ),
+            ClipboardList: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+            ),
+            Gear: () => (
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            )
+        };
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('employee');
+            const [claims, setClaims] = useState([]);
+            const [stats, setStats] = useState({
+                total_claims: 0,
+                auto_approve_rate: 0,
+                review_rate: 0,
+                flagged_claims_count: 0,
+                average_trust_score: 0,
+                gst_mismatch_count: 0
+            });
+            const [mockData, setMockData] = useState({ registry: [], employees: [], policy: {} });
+            const [geminiKey, setGeminiKey] = useState(localStorage.getItem('gemini_api_key') || '');
+            const [showKeyModal, setShowKeyModal] = useState(false);
+            const [keyStatus, setKeyStatus] = useState('checking');
+
+            const [loadingClaims, setLoadingClaims] = useState(false);
+
+            // Screen Recording State
+            const [isRecording, setIsRecording] = useState(false);
+            const mediaRecorderRef = useRef(null);
+            const recordedChunksRef = useRef([]);
+
+            // Employee Form State
+            const [employeeId, setEmployeeId] = useState('EMP001');
+            const [category, setCategory] = useState('hotel');
+            const [uploadedFile, setUploadedFile] = useState(null);
+            const [uploadedFilePreview, setUploadedFilePreview] = useState('');
+            
+            // Simulation Trail State
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submissionStep, setSubmissionStep] = useState(0); 
+            const [currentProcessedClaim, setCurrentProcessedClaim] = useState(null);
+            
+            // Approver Panel State
+            const [selectedReviewClaim, setSelectedReviewClaim] = useState(null);
+            const [approverComments, setApproverComments] = useState('');
+            const [approverActionLoading, setApproverActionLoading] = useState(false);
+
+            // DB Configuration Editor
+            const [registryJsonText, setRegistryJsonText] = useState('');
+            const [employeesJsonText, setEmployeesJsonText] = useState('');
+            const [policyJsonText, setPolicyJsonText] = useState('');
+            const [configSaveSuccess, setConfigSaveSuccess] = useState(false);
+
+            useEffect(() => {
+                refreshData();
+                checkKeyStatus();
+            }, []);
+
+            const checkKeyStatus = async () => {
+                const localKey = localStorage.getItem('gemini_api_key');
+                setKeyStatus(localKey ? 'set' : 'missing');
+            };
+
+            const refreshData = async () => {
+                setLoadingClaims(true);
+                try {
+                    const claimsRes = await fetch('/api/claims');
+                    const claimsData = await claimsRes.json();
+                    setClaims(claimsData.reverse());
+
+                    const statsRes = await fetch('/api/dashboard/stats');
+                    const statsData = await statsRes.json();
+                    setStats(statsData);
+
+                    const mockRes = await fetch('/api/mock/data');
+                    const mockDataRaw = await mockRes.json();
+                    setMockData(mockDataRaw);
+                    
+                    setRegistryJsonText(JSON.stringify(mockDataRaw.registry, null, 2));
+                    setEmployeesJsonText(JSON.stringify(mockDataRaw.employees, null, 2));
+                    setPolicyJsonText(JSON.stringify(mockDataRaw.policy, null, 2));
+                } catch (err) {
+                    console.error("Error refreshing data:", err);
+                } finally {
+                    setLoadingClaims(false);
+                }
+            };
+
+            // Built-in Screen Recorder Logic
+            const toggleScreenRecording = async () => {
+                if (isRecording) {
+                    if (mediaRecorderRef.current) {
+                        mediaRecorderRef.current.stop();
+                    }
+                } else {
+                    try {
+                        // 1. Capture screen video
+                        const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                            video: { 
+                                mediaSource: "tab",
+                                cursor: "always"
+                            },
+                            audio: false
+                        });
+
+                        let combinedStream = screenStream;
+                        let voiceStream = null;
+
+                        try {
+                            // 2. Request microphone audio track for voice recording
+                            voiceStream = await navigator.mediaDevices.getUserMedia({
+                                audio: {
+                                    echoCancellation: true,
+                                    noiseSuppression: true
+                                }
+                            });
+                            
+                            // 3. Combine Screen Video track + Microphone Audio track
+                            const tracks = [
+                                ...screenStream.getVideoTracks(),
+                                ...voiceStream.getAudioTracks()
+                            ];
+                            combinedStream = new MediaStream(tracks);
+                        } catch (err) {
+                            console.warn("Microphone access denied or unavailable. Recording video only.", err);
+                        }
+
+                        recordedChunksRef.current = [];
+                        
+                        // Pick supported MIME type
+                        let options = { mimeType: "video/webm; codecs=vp9" };
+                        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                            options = { mimeType: "video/webm" };
+                        }
+                        
+                        const mediaRecorder = new MediaRecorder(combinedStream, options);
+                        
+                        mediaRecorder.ondataavailable = (e) => {
+                            if (e.data.size > 0) {
+                                recordedChunksRef.current.push(e.data);
+                            }
+                        };
+                        
+                        mediaRecorder.onstop = () => {
+                            const blob = new Blob(recordedChunksRef.current, { type: "video/webm" });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `approval_iq_demo_${new Date().toISOString().slice(0,10)}.webm`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            setIsRecording(false);
+                            
+                            // Stop all tracks to clear screen share and microphone icons
+                            screenStream.getTracks().forEach(track => track.stop());
+                            if (voiceStream) {
+                                voiceStream.getTracks().forEach(track => track.stop());
+                            }
+                        };
+
+                        mediaRecorderRef.current = mediaRecorder;
+                        mediaRecorder.start();
+                        setIsRecording(true);
+
+                        // If user clicks "Stop Sharing" from browser built-in banner
+                        screenStream.getVideoTracks()[0].onended = () => {
+                            if (mediaRecorder.state !== "inactive") {
+                                mediaRecorder.stop();
+                            }
+                        };
+                    } catch (err) {
+                        console.error("Failed to start screen capture:", err);
+                    }
+                }
+            };
+
+            const handleSaveKey = () => {
+                if (geminiKey.trim()) {
+                    localStorage.setItem('gemini_api_key', geminiKey.trim());
+                    setKeyStatus('set');
+                } else {
+                    localStorage.removeItem('gemini_api_key');
+                    setKeyStatus('missing');
+                }
+                setShowKeyModal(false);
+                refreshData();
+            };
+
+            const handleClaimSubmit = async (e) => {
+                e.preventDefault();
+                if (!uploadedFile) {
+                    alert("Please upload a receipt image first.");
+                    return;
+                }
+
+                setIsSubmitting(true);
+                setSubmissionStep(1);
+                setCurrentProcessedClaim(null);
+
+                const formData = new FormData();
+                formData.append("employee_id", employeeId);
+                formData.append("claimed_category", category);
+                formData.append("bill", uploadedFile);
+
+                const headers = {};
+                const localKey = localStorage.getItem('gemini_api_key');
+                if (localKey) {
+                    headers['X-Gemini-API-Key'] = localKey;
+                }
+
+                try {
+                    const runUISequence = () => {
+                        return new Promise((resolve) => {
+                            let step = 1;
+                            const interval = setInterval(() => {
+                                step += 1;
+                                setSubmissionStep(step);
+                                if (step >= 5) {
+                                    clearInterval(interval);
+                                    resolve();
+                                }
+                            }, 900);
+                        });
+                    };
+
+                    const apiPromise = fetch('/api/claim/upload', {
+                        method: 'POST',
+                        body: formData,
+                        headers: headers
+                    });
+
+                    await runUISequence();
+
+                    const response = await apiPromise;
+                    if (!response.ok) {
+                        throw new Error("Backend pipeline error");
+                    }
+                    const claimResult = await response.json();
+                    
+                    setSubmissionStep(6);
+                    setCurrentProcessedClaim(claimResult);
+                    refreshData();
+                } catch (err) {
+                    console.error(err);
+                    alert("Verification pipeline failed. Check console or API logs.");
+                } finally {
+                    setIsSubmitting(false);
+                }
+            };
+
+            const resetUploadForm = () => {
+                setUploadedFile(null);
+                setUploadedFilePreview('');
+                setIsSubmitting(false);
+                setSubmissionStep(0);
+                setCurrentProcessedClaim(null);
+            };
+
+            const handleApproverDecision = async (claimId, decision) => {
+                setApproverActionLoading(true);
+                try {
+                    const res = await fetch(`/api/claim/${claimId}/decision`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ decision, comments: approverComments })
+                    });
+                    if (res.ok) {
+                        setApproverComments('');
+                        setSelectedReviewClaim(null);
+                        refreshData();
+                    } else {
+                        alert("Failed to submit decision.");
+                    }
+                } catch(e) {
+                    console.error(e);
+                } finally {
+                    setApproverActionLoading(false);
+                }
+            };
+
+            const handleResetClaims = async () => {
+                if (confirm("Are you sure you want to reset all claim history?")) {
+                    await fetch('/api/mock/reset', { method: 'POST' });
+                    refreshData();
+                    setSelectedReviewClaim(null);
+                }
+            };
+
+            const handleSaveConfig = async () => {
+                try {
+                    const payload = {
+                        registry: JSON.parse(registryJsonText),
+                        employees: JSON.parse(employeesJsonText),
+                        policy: JSON.parse(policyJsonText)
+                    };
+                    const res = await fetch('/api/mock/data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        setConfigSaveSuccess(true);
+                        setTimeout(() => setConfigSaveSuccess(false), 3000);
+                        refreshData();
+                    } else {
+                        alert("Failed to save configuration. Check JSON format.");
+                    }
+                } catch(e) {
+                    alert("Invalid JSON format! Please check for missing brackets/commas.");
+                }
+            };
+
+            const getScoreColorClass = (score) => {
+                if (score >= 80) return { bg: 'bg-emerald-950/40', text: 'text-emerald-400', border: 'border-emerald-500/20', textBadge: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20', fill: '#10b981' };
+                if (score >= 50) return { bg: 'bg-amber-950/40', text: 'text-amber-400', border: 'border-amber-500/20', textBadge: 'bg-amber-500/10 text-amber-400 border border-amber-500/20', fill: '#f59e0b' };
+                return { bg: 'bg-rose-950/40', text: 'text-rose-400', border: 'border-rose-500/20', textBadge: 'bg-rose-500/10 text-rose-400 border border-rose-500/20', fill: '#ef4444' };
+            };
+
+            const getStatusBadge = (status) => {
+                switch(status) {
+                    case 'APPROVED': return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-1 w-fit"><Icons.CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Approved</span>;
+                    case 'REJECTED': return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-1 w-fit"><Icons.XCircle className="w-3.5 h-3.5" /> Rejected</span>;
+                    case 'INFO_REQUESTED': return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center gap-1 w-fit"><Icons.Warning className="w-3.5 h-3.5 text-blue-400" /> Info Requested</span>;
+                    default: return <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center gap-1 w-fit"><Icons.History className="w-3.5 h-3.5 text-amber-400" /> Pending Review</span>;
+                }
+            };
+
+            const pendingClaims = claims.filter(c => c.status === 'PENDING');
+
+            return (
+                <div className="flex-1 flex flex-col min-h-screen bg-[#0b0f19]">
+                    {/* Header */}
+                    <header className="bg-[#111827]/80 backdrop-blur-md text-white shadow-xl border-b border-slate-800/60 sticky top-0 z-40">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-gradient-to-tr from-sky-600 to-cyan-500 p-2 rounded-xl text-white shadow-lg shadow-sky-500/20">
+                                    <Icons.ShieldCheck />
+                                </div>
+                                <div>
+                                    <h1 className="text-2xl font-bold font-outfit tracking-wide flex items-center gap-2">
+                                        Approval<span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-teal-400 font-extrabold">IQ</span>
+                                    </h1>
+                                    <p className="text-xs text-slate-400">Intelligent Enterprise Expense Claim Auditor</p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-4 flex-wrap">
+                                {/* Screen Recorder Button */}
+                                <button 
+                                    onClick={toggleScreenRecording}
+                                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition duration-200 ${
+                                        isRecording 
+                                            ? 'bg-rose-950/60 border-rose-500/40 text-rose-450 shadow-rec-glow hover:bg-rose-900/40' 
+                                            : 'bg-slate-800/60 border-slate-700/80 text-slate-350 hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <span className={`w-2.5 h-2.5 rounded-full bg-rose-500 ${isRecording ? 'animate-ping' : ''}`}></span>
+                                    {isRecording ? 'Recording Demo...' : 'Record Demo'}
+                                </button>
+
+                                {/* Gemini API Status */}
+                                <button 
+                                    onClick={() => setShowKeyModal(true)}
+                                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium border transition duration-200 ${
+                                        keyStatus === 'set' 
+                                            ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-400 hover:bg-emerald-900/30' 
+                                            : 'bg-amber-950/40 border-amber-500/30 text-amber-400 hover:bg-amber-900/30'
+                                    }`}
+                                >
+                                    <span className={`w-2 h-2 rounded-full ${keyStatus === 'set' ? 'bg-emerald-400 animate-pulse shadow-glow' : 'bg-amber-400'}`}></span>
+                                    {keyStatus === 'set' ? 'Gemini API: OCR Active' : 'Gemini API: Mock Fallback'}
+                                    <Icons.Gear />
+                                </button>
+
+                                <nav className="flex bg-[#1f2937]/50 p-1 rounded-xl border border-slate-800/80">
+                                    <button 
+                                        onClick={() => setActiveTab('employee')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'employee' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                                    >
+                                        Employee Portal
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('approver')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold relative transition ${activeTab === 'approver' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                                    >
+                                        Approver Gate
+                                        {pendingClaims.length > 0 && (
+                                            <span className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold border border-[#111827] animate-pulse">
+                                                {pendingClaims.length}
+                                            </span>
+                                        )}
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('history')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'history' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                                    >
+                                        Audit Trail
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('config')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'config' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                                    >
+                                        Policy Engine
+                                    </button>
+                                </nav>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Dashboard Analytics Banner */}
+                    <div className="bg-[#0f172a]/60 border-b border-slate-900 py-6">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-5 gap-4">
+                            <div className="bg-[#1e293b]/30 p-4 rounded-2xl border border-slate-800/40 flex flex-col justify-between hover:border-slate-700/40 transition duration-300">
+                                <span className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Total Claims Audited</span>
+                                <span className="text-3xl font-bold font-outfit text-white mt-1">{stats.total_claims}</span>
+                            </div>
+                            <div className="bg-[#1e293b]/30 p-4 rounded-2xl border border-slate-800/40 flex flex-col justify-between hover:border-slate-700/40 transition duration-300">
+                                <span className="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase">Auto-Approve Rate</span>
+                                <span className="text-3xl font-bold font-outfit text-emerald-400 mt-1">{stats.auto_approve_rate}%</span>
+                            </div>
+                            <div className="bg-[#1e293b]/30 p-4 rounded-2xl border border-slate-800/40 flex flex-col justify-between hover:border-slate-700/40 transition duration-300">
+                                <span className="text-[10px] text-amber-400 font-semibold tracking-wider uppercase">Human Review Rate</span>
+                                <span className="text-3xl font-bold font-outfit text-amber-400 mt-1">{stats.review_rate}%</span>
+                            </div>
+                            <div className="bg-[#1e293b]/30 p-4 rounded-2xl border border-slate-800/40 flex flex-col justify-between hover:border-slate-700/40 transition duration-300">
+                                <span className="text-[10px] text-rose-400 font-semibold tracking-wider uppercase">High-Risk Flagged</span>
+                                <span className="text-3xl font-bold font-outfit text-rose-500 mt-1">{stats.flagged_claims_count}</span>
+                            </div>
+                            <div className="bg-gradient-to-br from-sky-950/20 to-teal-950/20 p-4 rounded-2xl border border-sky-800/30 flex flex-col justify-between col-span-2 md:col-span-1">
+                                <span className="text-[10px] text-sky-400 font-semibold tracking-wider uppercase">Average Trust Score</span>
+                                <span className="text-3xl font-bold font-outfit text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-teal-400 mt-1">{stats.average_trust_score}/100</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* API Key Modal */}
+                    {showKeyModal && (
+                        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                            <div className="bg-[#111827] rounded-2xl max-w-md w-full shadow-2xl p-6 border border-slate-800 animate-in fade-in zoom-in duration-200">
+                                <h3 className="text-xl font-bold font-outfit text-white flex items-center gap-2">
+                                    <Icons.Gear /> Gemini OCR Configuration
+                                </h3>
+                                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                                    To test live receipt OCR extraction, enter your Gemini API Key. If left empty, ApprovalIQ automatically runs in a smart mock fallback mode that maps testing receipts to pipeline results for demonstration.
+                                </p>
+                                <div className="mt-4">
+                                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Gemini API Key</label>
+                                    <input 
+                                        type="password" 
+                                        value={geminiKey}
+                                        onChange={(e) => setGeminiKey(e.target.value)}
+                                        placeholder="AIzaSy..."
+                                        className="mt-1.5 w-full bg-[#1f2937] text-white px-3.5 py-2 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
+                                    />
+                                </div>
+                                <div className="mt-6 flex justify-end gap-3">
+                                    <button 
+                                        onClick={() => setShowKeyModal(false)}
+                                        className="px-4 py-2 border border-slate-700 text-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-800 transition"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button 
+                                        onClick={handleSaveKey}
+                                        className="px-4 py-2 bg-gradient-to-r from-sky-600 to-cyan-500 text-white rounded-xl text-sm font-semibold hover:from-sky-500 hover:to-cyan-400 shadow shadow-sky-600/20 transition"
+                                    >
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Main Content Area */}
+                    <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+                        
+                        {/* API KEY WARNING BANNER */}
+                        {keyStatus === 'missing' && (
+                            <div className="mb-6 bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <div className="flex gap-3">
+                                    <Icons.Warning className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                                    <div>
+                                        <h4 className="text-sm font-semibold text-amber-400 font-outfit">Zero-Setup Mock AI Mode Active</h4>
+                                        <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                                            The system is simulating AI responses locally. Real bill uploads will resolve based on mock files. Use the pre-generated receipt files in the <strong>test_receipts/</strong> directory for perfect outcomes!
+                                        </p>
+                                    </div>
+                                </div>
+                                <button 
+                                    onClick={() => setShowKeyModal(true)}
+                                    className="text-xs font-bold text-amber-900 hover:text-amber-950 bg-amber-400 hover:bg-amber-300 px-3.5 py-2 rounded-xl transition shadow"
+                                >
+                                    Enable Real Gemini API
+                                </button>
+                            </div>
+                        )}
+
+                        {/* TAB 1: EMPLOYEE PORTAL */}
+                        {activeTab === 'employee' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                {/* Upload Box */}
+                                <div className="lg:col-span-5 bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-6 flex flex-col">
+                                    <h3 className="text-lg font-bold font-outfit text-white border-b border-slate-800/60 pb-3 flex items-center gap-2">
+                                        <Icons.Upload /> File New Reimbursement
+                                    </h3>
+                                    
+                                    <form onSubmit={handleClaimSubmit} className="mt-4 flex-1 flex flex-col gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Employee Profile</label>
+                                            <select 
+                                                value={employeeId} 
+                                                onChange={(e) => setEmployeeId(e.target.value)}
+                                                className="mt-1.5 w-full bg-[#1f2937] text-white px-3.5 py-2 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                            >
+                                                {mockData.employees.map(emp => (
+                                                    <option key={emp.employee_id} value={emp.employee_id} className="bg-[#111827]">
+                                                        {emp.name} ({emp.role} - Limit: {emp.per_claim_limit} INR)
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Claim Category</label>
+                                            <select 
+                                                value={category} 
+                                                onChange={(e) => setCategory(e.target.value)}
+                                                className="mt-1.5 w-full bg-[#1f2937] text-white px-3.5 py-2 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                            >
+                                                <option value="hotel" className="bg-[#111827]">Hotel Stay</option>
+                                                <option value="food" className="bg-[#111827]">Food & Catering</option>
+                                                <option value="travel" className="bg-[#111827]">Travel & Transport</option>
+                                                <option value="office supplies" className="bg-[#111827]">Office Supplies</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="flex-1 flex flex-col">
+                                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Invoice / Receipt Document</label>
+                                            
+                                            {!uploadedFile ? (
+                                                <div 
+                                                    onClick={() => document.getElementById('receipt-upload-input').click()}
+                                                    className="flex-1 min-h-[180px] border-2 border-dashed border-slate-800 hover:border-sky-500 rounded-2xl flex flex-col items-center justify-center p-4 cursor-pointer hover:bg-sky-500/5 transition group"
+                                                >
+                                                    <Icons.Upload />
+                                                    <span className="text-sm font-semibold text-slate-300 mt-3 group-hover:text-sky-400 transition">Select receipt image</span>
+                                                    <span className="text-xs text-slate-500 mt-1">Supports PNG, JPG, or PDF</span>
+                                                    <input 
+                                                        id="receipt-upload-input"
+                                                        type="file" 
+                                                        accept="image/*,application/pdf"
+                                                        className="hidden"
+                                                        onChange={(e) => {
+                                                            const file = e.target.files[0];
+                                                            if (file) {
+                                                                setUploadedFile(file);
+                                                                setUploadedFilePreview(URL.createObjectURL(file));
+                                                            }
+                                                        }}
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <div className="relative flex-1 min-h-[180px] border border-slate-800/80 rounded-2xl overflow-hidden group bg-slate-900/60 flex items-center justify-center">
+                                                    {uploadedFile.type.startsWith('image/') ? (
+                                                        <img src={uploadedFilePreview} alt="Preview" className="max-h-[220px] object-contain p-2" />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center p-6">
+                                                            <Icons.ClipboardList />
+                                                            <span className="text-xs font-bold mt-2 text-slate-300">{uploadedFile.name}</span>
+                                                            <span className="text-[10px] text-slate-500">PDF Document</span>
+                                                        </div>
+                                                    )}
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => { setUploadedFile(null); setUploadedFilePreview(''); }}
+                                                        className="absolute top-2 right-2 bg-slate-950/80 hover:bg-slate-950 text-slate-300 rounded-full p-1.5 shadow-lg border border-slate-800 transition"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <button 
+                                            type="submit"
+                                            disabled={isSubmitting}
+                                            className="w-full bg-gradient-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-sky-600/10 flex items-center justify-center gap-2 disabled:opacity-50 transition duration-200"
+                                        >
+                                            {isSubmitting ? (
+                                                <>
+                                                    <Icons.Loader /> Analyzing Claim...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Icons.ShieldCheck /> Trigger Audit Engine
+                                                </>
+                                            )}
+                                        </button>
+                                    </form>
+                                </div>
+
+                                {/* Live Reasoning Pipeline Panel */}
+                                <div className="lg:col-span-7 bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-6">
+                                    <h3 className="text-lg font-bold font-outfit text-white border-b border-slate-800/60 pb-3 flex items-center gap-2">
+                                        <Icons.ClipboardList /> Real-Time Decision Trail
+                                    </h3>
+                                    
+                                    {!isSubmitting && !currentProcessedClaim ? (
+                                        <div className="h-full min-h-[350px] flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                                            <div className="bg-slate-800/30 p-3 rounded-full border border-slate-800/60 text-slate-400">
+                                                <Icons.ShieldCheck />
+                                            </div>
+                                            <p className="font-semibold mt-4 text-slate-300">Submit a claim receipt to start the audit</p>
+                                            <p className="text-xs text-slate-500 mt-1.5 max-w-sm">The agent pipeline will perform a 6-stage verification matching GST records, typical prices, and policy compliance.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="mt-4 space-y-4">
+                                            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800/40">
+                                                <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-wide">
+                                                    <span>Agent Execution Pipeline</span>
+                                                    <span>{submissionStep < 6 ? 'Executing checks...' : 'Verification Finished'}</span>
+                                                </div>
+                                                <div className="mt-2.5 w-full bg-slate-800 rounded-full h-1.5">
+                                                    <div 
+                                                        className="bg-gradient-to-r from-sky-400 to-teal-400 h-1.5 rounded-full transition-all duration-500" 
+                                                        style={{ width: `${(submissionStep / 6) * 100}%` }}
+                                                    ></div>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-3">
+                                                <PipelineStepItem 
+                                                    stepNum={1} 
+                                                    title="Bill OCR & Parsing Agent" 
+                                                    desc="Gemini Vision reads document, extracts GSTIN, vendor details, amount."
+                                                    status={submissionStep === 1 ? 'loading' : (submissionStep > 1 ? 'success' : 'pending')} 
+                                                />
+                                                <PipelineStepItem 
+                                                    stepNum={2} 
+                                                    title="Provider Verification Agent" 
+                                                    desc="Performs system checks against mock registry verifying business registrations."
+                                                    status={submissionStep === 2 ? 'loading' : (submissionStep > 2 ? 'success' : 'pending')} 
+                                                />
+                                                <PipelineStepItem 
+                                                    stepNum={3} 
+                                                    title="Consistency & Pricing Check" 
+                                                    desc="Matches amount against typical price range of registered business category."
+                                                    status={submissionStep === 3 ? 'loading' : (submissionStep > 3 ? 'success' : 'pending')} 
+                                                />
+                                                <PipelineStepItem 
+                                                    stepNum={4} 
+                                                    title="Employee Eligibility Agent" 
+                                                    desc="Validates employee credentials, category allowances, and limit caps."
+                                                    status={submissionStep === 4 ? 'loading' : (submissionStep > 4 ? 'success' : 'pending')} 
+                                                />
+                                                <PipelineStepItem 
+                                                    stepNum={5} 
+                                                    title="Scoring & Policy Engine" 
+                                                    desc="Compiles scores and routes claims according to risk values."
+                                                    status={submissionStep === 5 ? 'loading' : (submissionStep > 5 ? 'success' : 'pending')} 
+                                                />
+                                            </div>
+
+                                            {/* Completed Result Card */}
+                                            {submissionStep === 6 && currentProcessedClaim && (
+                                                <div className="mt-6 border border-slate-800 bg-slate-900/40 rounded-2xl overflow-hidden p-5 animate-in fade-in slide-in-from-bottom duration-300">
+                                                    <div className="flex justify-between items-start gap-4">
+                                                        <div>
+                                                            <div className="flex items-center gap-2">
+                                                                <h4 className="text-xl font-bold font-outfit text-white">{currentProcessedClaim.id}</h4>
+                                                                {currentProcessedClaim._mock_ai_mode && (
+                                                                    <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-800 border border-slate-700/80 text-slate-400 rounded">Mock AI</span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-slate-400 mt-1">Vendor: <strong>{currentProcessedClaim.extracted_data.vendor_name}</strong> | Amount: <strong>{currentProcessedClaim.claimed_amount} INR</strong></p>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <span className="text-[10px] font-bold text-slate-500 block uppercase">Trust Score</span>
+                                                            <div className="text-3xl font-black font-outfit text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-teal-400 leading-none">{currentProcessedClaim.trust_score}<span className="text-xs text-slate-500 font-normal">/100</span></div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-4 p-3.5 bg-sky-950/20 border border-sky-500/20 rounded-xl">
+                                                        <span className="text-xs font-bold text-sky-400 uppercase tracking-wider block">Auditor Analysis Summary</span>
+                                                        <p className="text-xs text-slate-300 mt-1 italic leading-relaxed">
+                                                            "{currentProcessedClaim.reasoning_trail}"
+                                                        </p>
+                                                    </div>
+
+                                                    <div className="mt-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-slate-800/80">
+                                                        <div>
+                                                            <span className="text-xs font-bold text-slate-500 block uppercase">Routing Decision</span>
+                                                            <div className="mt-1.5">{getStatusBadge(currentProcessedClaim.status)}</div>
+                                                        </div>
+                                                        <button 
+                                                            onClick={resetUploadForm}
+                                                            className="px-4 py-2 bg-slate-800 hover:bg-slate-750 text-white rounded-xl text-xs font-semibold shadow hover:bg-slate-700 transition"
+                                                        >
+                                                            Process Another Expense
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 2: APPROVER GATE */}
+                        {activeTab === 'approver' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                                {/* Claims list */}
+                                <div className="lg:col-span-4 bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-5 flex flex-col">
+                                    <h3 className="text-base font-bold font-outfit text-white border-b border-slate-800/60 pb-3 flex justify-between items-center">
+                                        <span>Manual Gate Queue</span>
+                                        <span className="bg-rose-500/10 border border-rose-500/20 text-rose-450 text-xs px-2.5 py-1 rounded-full font-bold">{pendingClaims.length} Pending</span>
+                                    </h3>
+                                    
+                                    <div className="mt-4 space-y-3 overflow-y-auto max-h-[500px] pr-1">
+                                        {pendingClaims.length === 0 ? (
+                                            <div className="text-center py-12 text-slate-500 flex flex-col items-center justify-center">
+                                                <Icons.CheckCircle className="w-10 h-10 text-emerald-400 mb-2" />
+                                                <p className="font-semibold text-slate-300">All clear!</p>
+                                                <p className="text-xs mt-1">No claims in review queue.</p>
+                                            </div>
+                                        ) : (
+                                            pendingClaims.map(claim => {
+                                                const badgeColors = getScoreColorClass(claim.trust_score);
+                                                const isFlagged = claim.trust_score < 50;
+                                                const cardBorderClass = isFlagged 
+                                                    ? 'border-l-4 border-l-rose-500 bg-rose-950/20' 
+                                                    : 'border-l-4 border-l-amber-500 bg-amber-950/20';
+                                                return (
+                                                    <div 
+                                                        key={claim.id}
+                                                        onClick={() => { setSelectedReviewClaim(claim); setApproverComments(''); }}
+                                                        className={`p-4 border rounded-xl cursor-pointer hover:shadow-md transition text-left ${cardBorderClass} ${selectedReviewClaim?.id === claim.id ? 'ring-2 ring-sky-500 bg-[#1f2937]/80 border-transparent' : 'border-slate-800/60'}`}
+                                                    >
+                                                        <div className="flex justify-between items-start">
+                                                            <div className="flex flex-col">
+                                                                <span className="font-bold text-sm text-white">{claim.id}</span>
+                                                                <span className={`text-[9px] font-extrabold mt-1 px-1.5 py-0.5 rounded w-fit uppercase ${isFlagged ? 'bg-rose-500/10 text-rose-450 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}`}>
+                                                                    {isFlagged ? 'Flagged / Reject' : 'Review Needed'}
+                                                                </span>
+                                                            </div>
+                                                            <span className={`text-xs px-2 py-0.5 rounded font-extrabold ${badgeColors.textBadge}`}>Score: {claim.trust_score}</span>
+                                                        </div>
+                                                        <p className="text-xs text-slate-400 mt-2.5 font-medium">Employee: {claim.employee_name}</p>
+                                                        <div className="flex justify-between items-center mt-3 text-xs">
+                                                            <span className="text-slate-500">{claim.claimed_category}</span>
+                                                            <span className="font-bold text-slate-300">{claim.claimed_amount} INR</span>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Active Claim Audit details */}
+                                <div className="lg:col-span-8 bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-6">
+                                    {!selectedReviewClaim ? (
+                                        <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                                            <div className="bg-slate-850 p-3 rounded-full border border-slate-800 text-slate-400">
+                                                <Icons.ClipboardList />
+                                            </div>
+                                            <p className="font-semibold mt-4 text-slate-300">Select a claim from the queue to audit</p>
+                                            <p className="text-xs text-slate-500 mt-1 max-w-sm">You can review full OCR extractions, score distributions, and make manual gate actions.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-6 animate-in fade-in duration-200">
+                                            {/* Header summary */}
+                                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800/60 pb-4">
+                                                <div>
+                                                    <h3 className="text-lg font-bold font-outfit text-white flex items-center gap-2">
+                                                        Claim: {selectedReviewClaim.id}
+                                                    </h3>
+                                                    <p className="text-xs text-slate-400 mt-0.5">Filed by <strong>{selectedReviewClaim.employee_name} ({selectedReviewClaim.employee_id})</strong></p>
+                                                </div>
+                                                <div className="flex items-center gap-3">
+                                                    <span className="text-[10px] text-slate-450 uppercase tracking-wider font-bold">AI Evaluation:</span>
+                                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${getScoreColorClass(selectedReviewClaim.trust_score).textBadge}`}>
+                                                        {selectedReviewClaim.ai_recommendation}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            {/* Grid contents */}
+                                            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                                                {/* Left Panel: Uploaded document */}
+                                                <div className="md:col-span-5 space-y-4">
+                                                    <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider">Receipt Invoice</span>
+                                                    <div className="border border-slate-850 rounded-xl overflow-hidden bg-slate-900/80 h-[300px] flex items-center justify-center relative group shadow-inner">
+                                                        <img 
+                                                            src={selectedReviewClaim.image_url} 
+                                                            alt="Claim Receipt" 
+                                                            className="h-full w-full object-contain p-2"
+                                                            onError={(e) => {
+                                                                e.target.onerror = null;
+                                                                e.target.src = "https://images.unsplash.com/photo-1554415707-6e8cfc93fe23?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3";
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    
+                                                    {/* Extraction details */}
+                                                    <div className="bg-[#131924] p-4 rounded-xl border border-slate-800/50 space-y-2">
+                                                        <span className="text-[10px] font-bold text-slate-400 block uppercase mb-1.5 tracking-wider">OCR Extracted Details</span>
+                                                        <div className="flex justify-between text-xs border-b border-slate-800/40 pb-1.5"><span className="text-slate-500">GSTIN:</span><span className="font-bold text-slate-300">{selectedReviewClaim.extracted_data.gstin || 'None'}</span></div>
+                                                        <div className="flex justify-between text-xs border-b border-slate-800/40 pb-1.5"><span className="text-slate-500">Vendor:</span><span className="font-bold text-slate-300">{selectedReviewClaim.extracted_data.vendor_name}</span></div>
+                                                        <div className="flex justify-between text-xs border-b border-slate-800/40 pb-1.5"><span className="text-slate-500">Date:</span><span className="font-bold text-slate-300">{selectedReviewClaim.extracted_data.bill_date}</span></div>
+                                                        <div className="flex justify-between text-xs"><span className="text-slate-500">Amount:</span><span className="font-bold text-sky-400">{selectedReviewClaim.extracted_data.total_amount} INR</span></div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Right Panel: Scoring breakdown */}
+                                                <div className="md:col-span-7 space-y-5">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Risk Audit Breakdown</span>
+                                                        <span className="text-xl font-bold font-outfit text-white">{selectedReviewClaim.trust_score}<span className="text-xs text-slate-500 font-normal">/100</span></span>
+                                                    </div>
+                                                    
+                                                    {/* Dynamic Visual Score Radial Gauge */}
+                                                    <div className="flex justify-center py-4 bg-slate-900/20 rounded-2xl border border-slate-900/60 shadow-inner">
+                                                        <div className="relative w-36 h-36 flex items-center justify-center">
+                                                            {/* SVG Radial Meter */}
+                                                            <svg className="w-full h-full transform -rotate-90">
+                                                                <circle 
+                                                                    cx="72" cy="72" r="58" 
+                                                                    stroke="#1e293b" strokeWidth="9" fill="transparent" 
+                                                                />
+                                                                <circle 
+                                                                    cx="72" cy="72" r="58" 
+                                                                    stroke={getScoreColorClass(selectedReviewClaim.trust_score).fill} 
+                                                                    strokeWidth="10" fill="transparent" 
+                                                                    strokeDasharray={2 * Math.PI * 58}
+                                                                    strokeDashoffset={2 * Math.PI * 58 * (1 - selectedReviewClaim.trust_score / 100)}
+                                                                    strokeLinecap="round"
+                                                                    className="transition-all duration-1000 ease-out"
+                                                                />
+                                                            </svg>
+                                                            <div className="absolute flex flex-col items-center justify-center">
+                                                                <span className="text-3xl font-extrabold font-outfit text-white leading-none">{selectedReviewClaim.trust_score}</span>
+                                                                <span className="text-[10px] text-slate-500 uppercase tracking-wide mt-1 font-bold">Trust Index</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Step checks list */}
+                                                    <div className="space-y-2.5 overflow-y-auto max-h-[220px] pr-1">
+                                                        {Object.entries(selectedReviewClaim.checks_run).map(([key, value]) => (
+                                                            <div key={key} className="flex items-start gap-3 p-3 border border-slate-800/40 rounded-xl bg-slate-900/30 hover:border-slate-800 transition">
+                                                                {value.pass ? (
+                                                                    <Icons.CheckCircle className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
+                                                                ) : (
+                                                                    <Icons.XCircle className="w-5 h-5 text-rose-500 mt-0.5 shrink-0" />
+                                                                )}
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="flex justify-between">
+                                                                        <span className="text-xs font-semibold text-white capitalize">{key.replace(/_/g, ' ')}</span>
+                                                                        <span className={`text-xs font-bold ${value.pass ? 'text-emerald-400' : 'text-slate-500'}`}>+{value.score}/{value.max_score}</span>
+                                                                    </div>
+                                                                    <p className="text-[11px] text-slate-450 mt-0.5 leading-relaxed">{value.explanation}</p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Plain-text reasoning */}
+                                            <div className="p-4 bg-sky-950/20 border border-sky-500/20 rounded-xl">
+                                                <span className="text-xs font-bold text-sky-400 uppercase block tracking-wide">Co-Pilot Reasoning Explanation</span>
+                                                <p className="text-xs text-slate-300 mt-1.5 italic leading-relaxed">
+                                                    "{selectedReviewClaim.reasoning_trail}"
+                                                </p>
+                                            </div>
+
+                                            {/* Action Gate panel */}
+                                            <div className="pt-4 border-t border-slate-800/60 space-y-4">
+                                                <div>
+                                                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Approver Evaluation Comments</label>
+                                                    <textarea 
+                                                        rows="2"
+                                                        value={approverComments}
+                                                        onChange={(e) => setApproverComments(e.target.value)}
+                                                        placeholder="Enter audit notes or request justification context..."
+                                                        className="mt-1.5 w-full bg-[#1f2937] text-white px-3.5 py-2 border border-slate-700/80 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                                    ></textarea>
+                                                </div>
+
+                                                <div className="flex flex-wrap gap-3 justify-end">
+                                                    <button 
+                                                        disabled={approverActionLoading}
+                                                        onClick={() => handleApproverDecision(selectedReviewClaim.id, 'Info')}
+                                                        className="px-4 py-2.5 border border-blue-500/30 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50"
+                                                    >
+                                                        <Icons.Warning className="w-4 h-4 text-blue-400" /> Request Details
+                                                    </button>
+                                                    <button 
+                                                        disabled={approverActionLoading}
+                                                        onClick={() => handleApproverDecision(selectedReviewClaim.id, 'Reject')}
+                                                        className="px-4 py-2.5 border border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50"
+                                                    >
+                                                        <Icons.XCircle className="w-4 h-4 text-rose-500" /> Reject Claim
+                                                    </button>
+                                                    <button 
+                                                        disabled={approverActionLoading}
+                                                        onClick={() => handleApproverDecision(selectedReviewClaim.id, 'Approve')}
+                                                        className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 hover:from-emerald-500 hover:to-teal-400 shadow-lg shadow-emerald-500/10 transition disabled:opacity-50"
+                                                    >
+                                                        <Icons.CheckCircle className="w-4 h-4 text-white" /> Approve Expense
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 3: AUDIT TRAIL / CLAIM HISTORY */}
+                        {activeTab === 'history' && (
+                            <div className="bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-6">
+                                <div className="flex justify-between items-center border-b border-slate-800/60 pb-4 mb-4 flex-wrap gap-4">
+                                    <div>
+                                        <h3 className="text-lg font-bold font-outfit text-white">Historical Audit Records</h3>
+                                        <p className="text-xs text-slate-400">Full history of all system auto-approved and manually verified claims.</p>
+                                    </div>
+                                    <button 
+                                        onClick={handleResetClaims}
+                                        className="px-3.5 py-2 border border-slate-850 hover:bg-slate-800/40 text-slate-300 rounded-xl text-xs font-semibold transition"
+                                    >
+                                        Clear History Store
+                                    </button>
+                                </div>
+
+                                <div className="overflow-x-auto">
+                                    {claims.length === 0 ? (
+                                        <div className="text-center py-20 text-slate-500">
+                                            <Icons.ClipboardList className="mx-auto w-12 h-12 text-slate-600" />
+                                            <p className="font-semibold text-slate-350 mt-4">Audit history empty</p>
+                                            <p className="text-xs mt-1">Processed claims will populate here.</p>
+                                        </div>
+                                    ) : (
+                                        <table className="w-full text-left text-xs border-collapse">
+                                            <thead>
+                                                <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider font-bold bg-[#171f30]/30">
+                                                    <th className="py-3.5 px-4">Claim ID</th>
+                                                    <th className="py-3.5 px-4">Employee</th>
+                                                    <th className="py-3.5 px-4">Vendor</th>
+                                                    <th className="py-3.5 px-4">Category</th>
+                                                    <th className="py-3.5 px-4">Amount</th>
+                                                    <th className="py-3.5 px-4 text-center">Score</th>
+                                                    <th className="py-3.5 px-4 text-center">AI Recommendation</th>
+                                                    <th className="py-3.5 px-4 text-center">Outcome Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-800/60">
+                                                {claims.map(claim => {
+                                                    const badge = getScoreColorClass(claim.trust_score);
+                                                    const disagreement = 
+                                                        (claim.ai_recommendation === 'AUTO_APPROVED' && claim.status === 'REJECTED') ||
+                                                        ((claim.ai_recommendation === 'FLAGGED' || claim.ai_recommendation === 'REVIEW_NEEDED') && claim.status === 'APPROVED');
+
+                                                    return (
+                                                        <React.Fragment key={claim.id}>
+                                                            <tr className="hover:bg-[#182235]/20 transition">
+                                                                <td className="py-4 px-4 font-bold text-white">{claim.id}</td>
+                                                                <td className="py-4 px-4 font-medium text-slate-300">{claim.employee_name}</td>
+                                                                <td className="py-4 px-4 font-semibold text-slate-200">{claim.extracted_data.vendor_name}</td>
+                                                                <td className="py-4 px-4 text-slate-400 capitalize">{claim.claimed_category}</td>
+                                                                <td className="py-4 px-4 font-bold text-sky-400">{claim.claimed_amount} INR</td>
+                                                                <td className="py-4 px-4 text-center">
+                                                                    <span className={`px-2 py-0.5 rounded font-extrabold ${badge.textBadge}`}>{claim.trust_score}</span>
+                                                                </td>
+                                                                <td className="py-4 px-4 text-center">
+                                                                    <span className="text-[11px] font-semibold text-slate-400">{claim.ai_recommendation}</span>
+                                                                </td>
+                                                                <td className="py-4 px-4">
+                                                                    <div className="flex flex-col items-center gap-1">
+                                                                        {getStatusBadge(claim.status)}
+                                                                        {disagreement && (
+                                                                            <span className="text-[9px] font-extrabold px-1.5 py-0.5 bg-purple-500/10 text-purple-400 rounded border border-purple-500/20 mt-1 uppercase">Manual Override</span>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                            {/* Expandable audit justification trail row */}
+                                                            <tr className="bg-slate-900/10">
+                                                                <td colSpan="8" className="py-2.5 px-4 text-[11px] border-b border-slate-800/20">
+                                                                    <div className="flex gap-2">
+                                                                        <span className="font-bold text-sky-400 select-none">AI Reasoning Trail:</span>
+                                                                        <span className="text-slate-400 italic">"{claim.reasoning_trail}"</span>
+                                                                    </div>
+                                                                    {claim.human_comments && (
+                                                                        <div className="flex gap-2 mt-1.5">
+                                                                            <span className="font-bold text-slate-500 select-none">Approver Notes:</span>
+                                                                            <span className="text-slate-350 font-medium">"{claim.human_comments}" (Decision: {claim.human_decision})</span>
+                                                                        </div>
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        </React.Fragment>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 4: MOCK DATABASE CONFIGURATOR */}
+                        {activeTab === 'config' && (
+                            <div className="bg-[#111827]/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-xl p-6 space-y-6">
+                                <div className="flex justify-between items-center border-b border-slate-800/60 pb-4 flex-wrap gap-4">
+                                    <div>
+                                        <h3 className="text-lg font-bold font-outfit text-white">Policy Rules & Registry Editor</h3>
+                                        <p className="text-xs text-slate-400">Fine-tune mock GST registry, employee eligibility files, and business category thresholds directly.</p>
+                                    </div>
+                                    <div className="flex gap-3">
+                                        {configSaveSuccess && (
+                                            <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs px-3 py-2 rounded-xl font-semibold animate-fade-in flex items-center gap-1"><Icons.CheckCircle className="w-3.5 h-3.5" /> Saved!</span>
+                                        )}
+                                        <button 
+                                            onClick={handleSaveConfig}
+                                            className="px-4 py-2 bg-gradient-to-r from-sky-600 to-cyan-500 text-white rounded-xl text-xs font-bold shadow hover:from-sky-500 hover:to-cyan-400 transition"
+                                        >
+                                            Save System Config
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    {/* GST Registry Column */}
+                                    <div className="flex flex-col h-[520px]">
+                                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                            <Icons.Database /> GST Registry Database
+                                        </label>
+                                        <textarea 
+                                            value={registryJsonText}
+                                            onChange={(e) => setRegistryJsonText(e.target.value)}
+                                            className="flex-1 font-mono text-[11px] p-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 bg-[#0f172a] text-slate-350 shadow-inner"
+                                        ></textarea>
+                                    </div>
+
+                                    {/* Employees Column */}
+                                    <div className="flex flex-col h-[520px]">
+                                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                            <Icons.Users /> Personnel Profiles
+                                        </label>
+                                        <textarea 
+                                            value={employeesJsonText}
+                                            onChange={(e) => setEmployeesJsonText(e.target.value)}
+                                            className="flex-1 font-mono text-[11px] p-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 bg-[#0f172a] text-slate-350 shadow-inner"
+                                        ></textarea>
+                                    </div>
+
+                                    {/* Policies Column */}
+                                    <div className="flex flex-col h-[520px]">
+                                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                                            <Icons.ClipboardList /> Claims Policies
+                                        </label>
+                                        <textarea 
+                                            value={policyJsonText}
+                                            onChange={(e) => setPolicyJsonText(e.target.value)}
+                                            className="flex-1 font-mono text-[11px] p-3 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 bg-[#0f172a] text-slate-350 shadow-inner"
+                                        ></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-[#0f172a]/60 border-t border-slate-900 py-6 mt-auto text-center text-xs text-slate-500">
+                        <p>© 2026 ApprovalIQ Systems — Intelligent Claims Auditor. Built for Hackathon Showcase.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        // Sub-component for individual Pipeline step rendering
+        function PipelineStepItem({ stepNum, title, desc, status }) {
+            const getIcon = () => {
+                if (status === 'success') return <Icons.CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />;
+                if (status === 'loading') return <Icons.Loader className="w-5 h-5 text-sky-400 animate-spin shrink-0 mt-0.5" />;
+                return (
+                    <div className="w-5 h-5 rounded-full border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-500 shrink-0 mt-0.5">
+                        {stepNum}
+                    </div>
+                );
+            };
+
+            const getClasses = () => {
+                if (status === 'success') return 'border-emerald-500/20 bg-emerald-500/5';
+                if (status === 'loading') return 'border-sky-500/20 bg-sky-500/5 shadow-sm shadow-sky-500/5 animate-pulse';
+                return 'border-slate-800/40 opacity-40';
+            };
+
+            return (
+                <div className={`p-4 border rounded-2xl flex gap-3 transition-all duration-300 ${getClasses()}`}>
+                    {getIcon()}
+                    <div>
+                        <h4 className="text-xs font-bold text-white">{title}</h4>
+                        <p className="text-[10.5px] text-slate-400 mt-0.5 leading-relaxed">{desc}</p>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render React DOM
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

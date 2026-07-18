@@ -1,0 +1,26 @@
+[
+  {
+    "employee_id": "EMP001",
+    "name": "Sarah Jenkins",
+    "role": "Manager",
+    "department": "Sales",
+    "eligible_categories": ["travel", "hotel", "food", "office supplies"],
+    "per_claim_limit": 20000
+  },
+  {
+    "employee_id": "EMP002",
+    "name": "David Miller",
+    "role": "Associate",
+    "department": "HR",
+    "eligible_categories": ["food", "office supplies"],
+    "per_claim_limit": 2000
+  },
+  {
+    "employee_id": "EMP003",
+    "name": "Alex Rivera",
+    "role": "Senior Engineer",
+    "department": "Engineering",
+    "eligible_categories": ["travel", "food", "office supplies"],
+    "per_claim_limit": 10000
+  }
+]

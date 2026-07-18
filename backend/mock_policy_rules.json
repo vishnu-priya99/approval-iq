@@ -1,0 +1,15 @@
+{
+  "category_limits": {
+    "travel": 15000,
+    "hotel": 10000,
+    "food": 3000,
+    "office supplies": 5000
+  },
+  "manager_approval_thresholds": {
+    "travel": 5000,
+    "hotel": 8000
+  },
+  "restricted_categories_by_role": {
+    "Associate": ["travel", "hotel"]
+  }
+}

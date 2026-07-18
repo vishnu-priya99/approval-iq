@@ -1,0 +1,32 @@
+[
+  {
+    "gstin": "27AAAAA1111A1Z1",
+    "vendor_name": "Elite Stay Hotels",
+    "registered_category": "hotel",
+    "status": "valid",
+    "typical_price_range": {
+      "min": 2000,
+      "max": 15000
+    }
+  },
+  {
+    "gstin": "27FOODD2222F2Z2",
+    "vendor_name": "Gourmet Catering Services",
+    "registered_category": "food",
+    "status": "valid",
+    "typical_price_range": {
+      "min": 500,
+      "max": 5000
+    }
+  },
+  {
+    "gstin": "27SUSPEND1111S1",
+    "vendor_name": "Shell Tech Solutions",
+    "registered_category": "office supplies",
+    "status": "suspended",
+    "typical_price_range": {
+      "min": 500,
+      "max": 8000
+    }
+  }
+]
