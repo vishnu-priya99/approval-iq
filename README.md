@@ -7,6 +7,17 @@ ApprovalIQ is an Intelligent Enterprise Co-pilot for expense claim approvals bui
 
 ---
 
+## ⚠️ The Problem
+
+Corporate expense auditing is traditionally slow, manual, and highly error-prone. Compliance teams must manually check merchant tax registrations, verify invoice data matches corporate policy guidelines, and ensure claims don't violate role spending limits. This administrative lag causes delayed employee reimbursements, opens doors for compliance leaks, and consumes massive enterprise hours.
+
+## 💡 The Solution
+
+ApprovalIQ introduces an autonomous **multi-agent pipeline** powered by **Google Gemini 1.5 Flash**. 
+By uploading a receipt image, the pipeline instantly extracts text details and coordinates specialized agents to check active GST records, score price bands, and verify employee spending rules. High-scoring claims are automatically approved in seconds, while high-risk transactions are flagged with intuitive red warning alerts for quick manual gate decisions.
+
+---
+
 ## 🛠️ Tech Stack
 
 - **AI Core**: Google Gemini 1.5 Flash (vision document extraction & reasoning trail generation)
